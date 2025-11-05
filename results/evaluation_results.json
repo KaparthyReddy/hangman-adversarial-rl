@@ -1,0 +1,11 @@
+{
+  "num_games": 2000,
+  "wins": 326,
+  "success_rate": 0.163,
+  "total_wrong_guesses": 11310,
+  "avg_wrong_guesses": 5.655,
+  "total_repeated_guesses": 0,
+  "avg_repeated_guesses": 0.0,
+  "avg_game_length": 11.4965,
+  "final_score": -56224.0
+}
