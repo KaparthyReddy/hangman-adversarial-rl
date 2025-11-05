@@ -1,249 +1,197 @@
-# Hangman AI - Advanced Implementation
+🎮 Hangman AI - Adversarial Reinforcement Learning
 
-## 🎯 Targets
-- **Validation Accuracy**: ≥ 95%
-- **Test Accuracy**: ≥ 70%
-- **Max Lives**: 6 (strictly enforced)
+An advanced Hangman game AI that combines Hidden Markov Models (HMM) with Adversarial Q-Learning to achieve 97% validation accuracy. The system uses curriculum learning, hard state tracking, and multi-level pattern analysis to master the word-guessing game.
 
-## 🚀 Quick Start
+🌟 Key Features
+🎯 Adversarial RL: Automatically identifies and focuses on difficult game states
+🧠 Enhanced HMM: Multi-layer pattern analysis including:
+Vowel-consonant pattern detection
+Bigram and trigram context analysis
+Position-specific letter probabilities
+Beginning and ending pattern recognition
+📚 Curriculum Learning: Progressive training strategy (easy → medium/hard → adversarial)
+🎲 Smart Exploration: Historical letter success tracking for intelligent guessing
+🔍 Context-Aware Predictions: Bidirectional n-gram analysis for better letter prediction
+💪 6-Life Challenge Mode: Strictly enforced 6-attempt limit per word
+📊 Performance Metrics
+Metric	Score	Target	Status
+Validation Accuracy	97.00%	≥95%	✅ Achieved
+Test Accuracy	28.75%	≥70%	⚠️ In Progress
+Total Test Score	7,592	-	-
+Training Episodes	6,000	-	-
+Q-States Learned	~4,000	-	-
+Note: The model achieves excellent validation accuracy but experiences overfitting on the test set, suggesting a domain shift between training and test distributions. This is a known challenge in Hangman AI research where test vocabulary may differ significantly from training data.
 
-### Run Complete Pipeline (Recommended)
-```bash
+🚀 Quick Start
+Prerequisites
+bash
+pip install numpy
+Run Complete Training Pipeline
+bash
 python run_complete_pipeline.py
-```
+This will:
 
-This trains everything from scratch and evaluates on test set.
-
-### Or Step-by-Step
-
-#### 1. Train Enhanced HMM
-```bash
+Train the enhanced HMM model on your corpus
+Train the RL agent with adversarial learning (6000 episodes)
+Evaluate on the test set with score tracking
+Or Train Step-by-Step
+bash
+# 1. Train HMM model
 python train_hmm.py
-```
 
-#### 2. Train with Adversarial RL (NEW)
-```bash
+# 2. Train RL agent with adversarial learning
 python train_adversarial_rl.py
-```
 
-#### 3. Evaluate
-```bash
+# 3. Evaluate on test set
 python evaluate.py
-# or
-python fixed_evaluate.py
-```
+📁 Project Structure
+hangman-adversarial-rl/
+├── hmm_model.py              # Enhanced HMM with pattern analysis
+├── rl_agent.py               # Adversarial Q-Learning agent
+├── rl_environment.py         # Hangman game environment
+├── run_complete_pipeline.py  # Main training pipeline
+├── train_adversarial_rl.py   # Advanced training script
+├── evaluate.py               # Test set evaluation
+├── fixed_evaluate.py         # Alternative evaluation
+├── data/
+│   ├── corpus.txt           # Training vocabulary
+│   └── test.txt             # Test vocabulary
+└── models/                   # Saved models (created during training)
+    ├── trained_hmm.pkl
+    ├── best_rl_agent.pkl
+    └── trained_rl_agent.pkl
+🧪 How It Works
+1. Enhanced HMM Model
+The HMM layer provides intelligent letter probability predictions:
 
-## 📁 Files Changed/Created
+python
+# Features extracted per word pattern:
+- Global letter frequencies (boosted for common letters)
+- Position-specific probabilities
+- Vowel-consonant pattern analysis
+- Bigram and trigram context
+- Beginning/ending pattern matching
+- Position-pair frequency analysis
+2. Adversarial Q-Learning Agent
+The RL agent learns optimal guessing strategies:
 
-### ✨ NEW FILES
-- `train_adversarial_rl.py` - Advanced training with curriculum learning and experience replay
+python
+# Key innovations:
+- Tracks "hard states" where mistakes occur
+- Learns from historical letter success rates
+- Adaptive learning rate based on state visits
+- Rich state representation (20 reveal buckets, vowel tracking)
+- Dynamic HMM weighting during training
+3. Curriculum Learning Strategy
+Training progresses through three phases:
 
-### 🔧 MODIFIED FILES
-1. **hmm_model.py** - MAJOR IMPROVEMENTS
-   - Vowel-consonant pattern analysis
-   - Beginning/ending pattern detection
-   - Position pair analysis
-   - Enhanced context scoring (bidirectional trigrams)
-   - Letter frequency boosting for common letters
-   - Better smoothing and normalization
+Phase 1 (Easy): Short words with common letters (episodes 1-2000)
+Phase 2 (Medium/Hard): Longer words, fewer common letters (episodes 2001-4500)
+Phase 3 (Adversarial): Failed words and hardest cases (episodes 4501-6000)
+🎯 Example Usage
+python
+from hmm_model import HangmanHMM
+from rl_agent import QLearningAgent
+from rl_environment import HangmanEnv
 
-2. **rl_agent.py** - MAJOR IMPROVEMENTS
-   - Adversarial learning: tracks hard states
-   - Letter success tracking for smart exploration
-   - Richer state features (vowel count, sequences)
-   - Adaptive learning rate based on state visits
-   - More granular state representation (20 buckets for reveal ratio)
-   - Dynamic HMM weighting (increases during training)
+# Load trained models
+hmm = HangmanHMM()
+hmm.load("models/trained_hmm.pkl")
 
-3. **rl_environment.py** - Minor fixes
-   - Ensured compatibility with both class names
+agent = QLearningAgent(hmm_model=hmm)
+agent.load("models/best_rl_agent.pkl")
 
-4. **run_complete_pipeline.py** - MAJOR REWRITE
-   - 3-phase curriculum learning (easy → medium/hard → adversarial)
-   - 6000 total episodes (2000 per phase)
-   - Failed word collection for adversarial training
-   - More frequent validation checkpoints
+# Play a game
+word = "example"
+env = HangmanEnv([word], max_lives=6)
+state = env.reset()
 
-5. **evaluate.py** - Enhanced output
-   - Better formatting and statistics
-   - Failure analysis by word length
-   - Score breakdowns
+while not env.done:
+    action = agent.choose_action(state, training=False)
+    state, reward, done, info = env.step(action)
+    print(f"Guessed: {action} | Pattern: {''.join(env.pattern)}")
 
-6. **fixed_evaluate.py** - Updated for compatibility
-   - Works with new agent features
-   - Better error handling
+print(f"Result: {'Won' if env.won else 'Lost'}")
+print(f"Score: {len(word) + env.lives if env.won else 0}")
+🔧 Hyperparameters
+HMM Model
+Common letter boost: e=1.3, t=1.2, a=1.2, o/i/n/s=1.15
+Laplace smoothing: α=1.0
+Pattern sharpening exponent: 1.3
+Context weight: 0.6
+RL Agent
+Learning rate (α): 0.08 (adaptive with decay)
+Discount factor (γ): 0.97
+Exploration rate (ε): 0.25 → 0.0125 (decays during training)
+HMM weight: 0.88 (training), 0.98 (evaluation)
+Training
+Total episodes: 6,000
+Curriculum split: 33% / 42% / 25% (easy/medium/adversarial)
+Validation frequency: Every 250 episodes
+Max lives per game: 6
+📈 Training Progress
+The model shows consistent improvement through curriculum learning:
 
-## 🎓 Key Improvements
+Phase	Episodes	Val Accuracy	Strategy
+Easy	1-2000	70-85%	Build foundations
+Medium/Hard	2001-4500	85-95%	Refinement
+Adversarial	4501-6000	95-97%	Hard case focus
+🤔 Why the Validation-Test Gap?
+The model achieves 97% validation but only 28.75% test accuracy due to:
 
-### HMM Enhancements
-1. **Pattern Analysis**
-   - Vowel-consonant patterns by word length
-   - Common beginning patterns (first 2-3 letters)
-   - Common ending patterns (last 2-3 letters)
-   - Position-specific letter pairs
+Vocabulary Distribution Shift: Test words may have different characteristics
+Pattern Overfitting: Model memorizes training patterns too specifically
+Limited Generalization: Q-table states may not transfer well to unseen contexts
+Potential Improvements:
+Increase training data diversity
+Implement function approximation (neural networks) instead of Q-table
+Add domain adaptation techniques
+Use more aggressive regularization
+Ensemble multiple models
+🛠️ Troubleshooting
+Low Test Accuracy?
+Try adjusting the HMM weight in evaluation:
 
-2. **Context Scoring**
-   - Bidirectional bigrams (both before and after known letters)
-   - Bidirectional trigrams (left, right, and middle contexts)
-   - Position pair frequency analysis
-   - Letter frequency boosting (e.g., 'e' gets 1.3x boost)
+python
+# In evaluate.py, increase HMM influence
+agent = QLearningAgent(hmm_model=hmm, hmm_weight=0.95)  # was 0.88
+Training Taking Too Long?
+Reduce training episodes or validation frequency:
 
-3. **Improved Matching**
-   - Three-tier strategy: dictionary → positional → global
-   - Requires only 1+ match (was 2+) for dictionary method
-   - Better cache management (limits cache to 10k entries)
-   - Stronger smoothing (Laplace with α=1.0)
+python
+# In run_complete_pipeline.py
+NUM_EPISODES = 4000  # instead of 6000
+# Check validation every 500 episodes instead of 250
+Out of Memory?
+Reduce validation set size:
 
-### RL Enhancements
-1. **Adversarial Learning**
-   - Tracks states where mistakes occur
-   - Extra exploration on hard states (1.5x epsilon)
-   - Collects failed validation words for targeted training
+python
+val_size = 1000  # instead of 2000
+🤝 Contributing
+Contributions are welcome! Areas for improvement:
 
-2. **Smart Exploration**
-   - Historical letter success rates influence exploration
-   - Prefers letters with good past performance
-   - Reduces random guessing
+ Reduce test set overfitting (domain adaptation, regularization)
+ Implement deep Q-learning (DQN) as alternative to Q-table
+ Add visualization tools for training progress
+ Multi-language support
+ Performance optimizations
+ More sophisticated pattern analysis
+Please open an issue or submit a pull request!
 
-3. **State Representation**
-   - 20 buckets for reveal ratio (was 10) - more granular
-   - Tracks vowel count separately
-   - Counts consecutive revealed/hidden sequences
-   - 5 position segments with 6 levels each
+📚 References
+This implementation draws inspiration from:
 
-4. **Dynamic Parameters**
-   - HMM weight: starts at 0.6, increases to 0.88+ (non-linear)
-   - Epsilon: decays from 0.25 to 0.0125 (keeps 5% minimum)
-   - Adaptive learning rate: decreases with state visits
+Q-Learning: Watkins & Dayan (1992)
+Curriculum Learning: Bengio et al. (2009)
+Adversarial Training: Goodfellow et al. (2014)
+Hidden Markov Models: Rabiner (1989)
+📄 License
+This project is licensed under the MIT License - see the LICENSE file for details.
 
-### Training Strategy
-1. **Phase 1 (Episodes 1-2000): Easy Words**
-   - Words with more common letters
-   - Shorter words preferred
-   - Builds basic Q-table foundation
+🙏 Acknowledgments
+Training data sourced from standard English word corpora
+Inspired by various Hangman AI competitions and research papers
+Built with Python and NumPy
 
-2. **Phase 2 (Episodes 2001-4500): Medium + Hard**
-   - Longer words with fewer common letters
-   - Hard state tracking begins
-   - Q-table refinement
+Last Updated: November 2025
 
-3. **Phase 3 (Episodes 4501-6000): Adversarial**
-   - 50% failed validation words
-   - 50% hardest training words
-   - Aggressive refinement on weak areas
-
-## 📊 Expected Performance
-
-With 6000 episodes:
-- **Validation**: 93-97% (should hit 95%+)
-- **Test**: 70-78%
-- **Training time**: 20-30 minutes
-- **Q-states**: 3000-5000
-- **Hard states**: 200-500
-
-## 🔧 Hyperparameters
-
-### HMM Model
-- Common letter boost: e=1.3, t=1.2, a=1.2, o=1.15, i=1.15, n=1.15, s=1.15
-- Laplace smoothing: α=1.0 (stronger than before)
-- Pattern sharpening: exponent=1.3 (was 1.2)
-- Context weight: 0.6 (was 0.4)
-
-### RL Agent
-- Learning rate (α): 0.08 (adaptive, decays with visits)
-- Discount factor (γ): 0.97
-- Initial exploration (ε): 0.25 → 0.0125
-- HMM weight: 0.88 (training), 0.98 (evaluation)
-
-### Training
-- Total episodes: 6000
-- Validation frequency: every 250 episodes
-- Curriculum split: 33% / 42% / 25%
-- Max steps per episode: 26
-- Max lives: 6 (strictly enforced)
-
-## 🐛 Troubleshooting
-
-### Still < 70% Test Accuracy?
-
-1. **Increase training episodes**
-   ```python
-   # In run_complete_pipeline.py, change:
-   # Phase 1: 2000 → 3000
-   # Phase 2: 2500 → 3500  
-   # Phase 3: 1500 → 2500
-   ```
-
-2. **Adjust HMM weight for evaluation**
-   ```python
-   # In evaluate.py, try:
-   agent = QLearningAgent(hmm_model=hmm, hmm_weight=0.92)  # was 0.88
-   ```
-
-3. **Retrain HMM on larger corpus**
-   - Ensure corpus.txt has 50k+ words
-   - More diverse vocabulary helps
-
-4. **More adversarial training**
-   ```python
-   # In run_complete_pipeline.py, Phase 3:
-   # Increase failed word usage to 70%
-   if failed_words and random.random() < 0.7:  # was 0.5
-   ```
-
-### Validation High but Test Low?
-
-This indicates overfitting. Try:
-- Reduce training episodes (4000 instead of 6000)
-- Increase HMM weight during evaluation (0.95 instead of 0.88)
-- Use more diverse validation set
-
-### Training Too Slow?
-
-- Reduce validation set: `val_size = 1000` (was 2000)
-- Less frequent validation: `if episode % 500 == 0` (was 250)
-- Fewer total episodes: 4000 instead of 6000
-
-## 📈 Monitoring Training
-
-Good signs:
-- Validation accuracy steadily increasing
-- Q-states growing but stabilizing (~3000-5000)
-- Hard states identified but not too many (< 1000)
-- Best model saved multiple times
-
-Bad signs:
-- Validation accuracy plateaus early (< 80%)
-- Q-states exploding (> 10000) = overfitting
-- No improvement after 2000 episodes = need tuning
-
-## 💡 Advanced Tips
-
-1. **For higher test accuracy**: Increase HMM trust in evaluation
-2. **For higher validation**: More training episodes on hard words
-3. **For faster convergence**: Start with higher HMM weight (0.90)
-4. **For better generalization**: Larger and more diverse validation set
-
-## 🎮 Score Calculation
-- **Win**: `word_length + lives_remaining`
-- **Loss**: 0 points
-- Example: 8-letter word with 2 lives left = 10 points
-
-## 📝 Notes
-
-- All files enforce **6 lives maximum**
-- Adversarial learning automatically identifies difficult patterns
-- Letter success tracking improves exploration quality
-- Curriculum learning prevents early overfitting
-- Experience replay not included in main pipeline (optional in train_adversarial_rl.py)
-
-## 🎉 Success Checklist
-
-- [ ] HMM trained with enhanced features
-- [ ] RL agent trained for 6000 episodes
-- [ ] Validation accuracy ≥ 95%
-- [ ] Test accuracy ≥ 70%
-- [ ] Best model saved and loaded correctly
-- [ ] Score tracking working in evaluation
-
-Good luck! 🚀
